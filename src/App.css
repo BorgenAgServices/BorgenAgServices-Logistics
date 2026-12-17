@@ -15,6 +15,13 @@
   font-weight: 670;
 }
 
+.assignment-hint {
+  margin: -5px 0 0;
+  color: #82919c;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
 .app-shell {
   --ink: #172a3a;
   --muted: #788897;
@@ -1151,6 +1158,11 @@ button {
   background: #f7f1e7;
 }
 
+.vehicle-muted {
+  color: #738897;
+  background: #eff3f5;
+}
+
 .vehicle-name,
 .inventory-name {
   min-width: 75px;
@@ -1199,6 +1211,10 @@ button {
 
 .vehicle-status-amber {
   color: #b18b4d;
+}
+
+.vehicle-status-muted {
+  color: #82919c;
 }
 
 .fuel-level {

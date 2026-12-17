@@ -1,4 +1,5 @@
 import type { Dispatch } from '../types'
+import { driverRoster, fleetVehicles } from './fleet'
 
 function formatDate(date: Date) {
   const year = date.getFullYear()
@@ -22,6 +23,15 @@ export function getDateOffset(date: Date, offset: number) {
 }
 
 export function createInitialDispatches(weekStart: Date): Dispatch[] {
+  const truck = fleetVehicles.find((vehicle) => vehicle.id === 'truck-19')
+  if (!truck) {
+    throw new Error('Truck 19 is missing from the fleet roster')
+  }
+  const alternateDriver = driverRoster.find((driver) => driver !== truck.defaultDriver)
+  if (!alternateDriver) {
+    throw new Error('The driver roster must include an alternate driver')
+  }
+
   const dailyRoutes = [
     ['Grace', 'North Pembina Transfer'],
     ['Grace', 'North Pembina Transfer'],
@@ -30,15 +40,8 @@ export function createInitialDispatches(weekStart: Date): Dispatch[] {
     ['North Pembina Transfer', 'North Pembina Transfer'],
     ['North Pembina Transfer', 'North Pembina Transfer'],
   ]
-  const drivers = [
-    { name: 'Caleb Thompson', initials: 'CT' },
-    { name: 'Maria Santos', initials: 'MS' },
-    { name: 'Jordan Lee', initials: 'JL' },
-    { name: 'Derek Wilson', initials: 'DW' },
-  ]
-
   return dailyRoutes.flatMap((routes, dayOffset) => routes.map((route, index) => {
-    const driver = drivers[(dayOffset + index) % drivers.length]!
+    const driver = index === 0 ? truck.defaultDriver : alternateDriver
     return {
       id: `dispatch-${dayOffset}-${index}`,
       date: getDateOffset(weekStart, dayOffset),
@@ -46,21 +49,14 @@ export function createInitialDispatches(weekStart: Date): Dispatch[] {
       route,
       origin: route === 'Grace' ? 'BAS Main Yard' : 'North Pembina',
       destination: route === 'Grace' ? 'Grace Ag Depot' : 'BAS Main Yard',
-      driver: driver.name,
-      initials: driver.initials,
-      truck: 'Truck 104 · 8JX-291',
+      driver,
+      initials: driver.slice(0, 1),
+      truck: truck.name,
       time: index === 0 ? '6:30 AM' : '10:30 AM',
       status: 'Scheduled',
     } satisfies Dispatch
   }))
 }
-
-export const fleetVehicles = [
-  { name: 'Truck 104', plate: '8JX-291', state: 'On route', color: 'blue', fuel: 78 },
-  { name: 'Truck 108', plate: '4BF-073', state: 'Available', color: 'green', fuel: 92 },
-  { name: 'Truck 112', plate: '2LM-845', state: 'On route', color: 'blue', fuel: 56 },
-  { name: 'Truck 109', plate: '1CW-668', state: 'Service due', color: 'amber', fuel: 34 },
-]
 
 export const maintenanceItems = [
   { vehicle: 'Truck 109', task: 'Oil change & inspection', due: 'Due in 2 days', urgent: true },

@@ -21,12 +21,12 @@ import { DispatchDialog } from './components/DispatchDialog'
 import { WeeklySchedule } from './components/WeeklySchedule'
 import {
   createInitialDispatches,
-  fleetVehicles,
   getDateOffset,
   getMonday,
   locationInventory,
   maintenanceItems,
 } from './data/dashboard'
+import { fleetVehicles } from './data/fleet'
 import type { Dispatch } from './types'
 import './App.css'
 
@@ -315,21 +315,28 @@ function App() {
                 <a className="text-button" href="#dispatch-board">View fleet <span aria-hidden="true">→</span></a>
               </div>
               <div className="fleet-summary">
-                <span><i className="legend-dot dot-green" />Available <strong>6</strong></span>
-                <span><i className="legend-dot dot-blue" />On route <strong>12</strong></span>
-                <span><i className="legend-dot dot-amber" />In service <strong>2</strong></span>
+                <span><i className="legend-dot dot-blue" />Fleet trucks <strong>{fleetVehicles.length}</strong></span>
+                <span><i className="legend-dot dot-violet" />Rotation truck <strong>Truck 18</strong></span>
               </div>
               <div className="vehicle-list">
                 {fleetVehicles.map((vehicle) => (
                   <div className="vehicle-row" key={vehicle.name}>
                     <span className={`vehicle-icon vehicle-${vehicle.color}`}><Truck size={17} /></span>
-                    <span className="vehicle-name"><strong>{vehicle.name}</strong><small>{vehicle.plate}</small></span>
+                    <span className="vehicle-name">
+                      <strong>{vehicle.name}</strong>
+                      <small>Default driver · {vehicle.defaultDriver}</small>
+                    </span>
                     <span className={`vehicle-status vehicle-status-${vehicle.color}`}><i />{vehicle.state}</span>
-                    <span className="fuel-level"><span className="fuel-track"><span style={{ width: `${vehicle.fuel}%` }} /></span><small>{vehicle.fuel}%</small></span>
+                    <span className="fuel-level">
+                      <span className="fuel-track">
+                        {vehicle.fuel !== null && <span style={{ width: `${vehicle.fuel}%` }} />}
+                      </span>
+                      <small>{vehicle.fuel === null ? '—' : `${vehicle.fuel}%`}</small>
+                    </span>
                   </div>
                 ))}
               </div>
-              <div className="panel-footer-note"><span className="metric-dot dot-blue" />Live fleet status <span className="live-time">Updated just now</span></div>
+              <div className="panel-footer-note"><span className="metric-dot dot-blue" />Default drivers shown <span className="live-time">Dispatch drivers remain flexible</span></div>
             </section>
 
             <section className="panel maintenance-panel" id="maintenance">

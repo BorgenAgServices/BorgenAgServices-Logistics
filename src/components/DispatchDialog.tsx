@@ -1,5 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { X } from 'lucide-react'
+import {
+  defaultTruckName,
+  driverRoster,
+  fleetVehicles,
+  getSuggestedDriver,
+  rotationDriverPool,
+} from '../data/fleet'
 import type { Dispatch } from '../types'
 
 type DispatchDialogProps = {
@@ -19,26 +26,19 @@ const routeOptions = [
   { route: 'North Pembina Transfer', origin: 'North Pembina', destination: 'BAS Main Yard' },
 ]
 
-const drivers = [
-  { name: 'Caleb Thompson', initials: 'CT' },
-  { name: 'Maria Santos', initials: 'MS' },
-  { name: 'Jordan Lee', initials: 'JL' },
-  { name: 'Derek Wilson', initials: 'DW' },
-]
-
 export function DispatchDialog({ date, dispatch, onClose, onSave, onDelete }: DispatchDialogProps) {
   const [routeIndex, setRouteIndex] = useState(Math.max(0, routeOptions.findIndex((route) => route.route === dispatch?.route)))
-  const [driverIndex, setDriverIndex] = useState(Math.max(0, drivers.findIndex((driver) => driver.name === dispatch?.driver)))
   const [dispatchDate, setDispatchDate] = useState(dispatch?.date ?? date)
-  const [truck, setTruck] = useState(dispatch?.truck ?? 'Truck 104 · 8JX-291')
+  const [truck, setTruck] = useState(dispatch?.truck ?? defaultTruckName)
+  const [driver, setDriver] = useState(dispatch?.driver ?? getSuggestedDriver(defaultTruckName))
+  const [driverChanged, setDriverChanged] = useState(Boolean(dispatch))
   const [departure, setDeparture] = useState(dispatch?.time ?? '07:00')
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const route = routeOptions[routeIndex]
-    const driver = drivers[driverIndex]
-    if (!route || !driver) return
+    if (!route) return
 
     onSave({
       ...dispatch,
@@ -48,8 +48,8 @@ export function DispatchDialog({ date, dispatch, onClose, onSave, onDelete }: Di
       route: route.route,
       origin: route.origin,
       destination: route.destination,
-      driver: driver.name,
-      initials: driver.initials,
+      driver,
+      initials: driver.slice(0, 1),
       truck,
       time: departure,
       status: dispatch?.status ?? 'Scheduled',
@@ -95,22 +95,44 @@ export function DispatchDialog({ date, dispatch, onClose, onSave, onDelete }: Di
             </label>
           </div>
           <label>
-            Driver
-            <select onChange={(event) => setDriverIndex(Number(event.target.value))} value={driverIndex}>
-              {drivers.map((driver, index) => (
-                <option key={driver.name} value={index}>{driver.name}</option>
+            Truck
+            <select
+              onChange={(event) => {
+                const nextTruck = event.target.value
+                setTruck(nextTruck)
+                if (!driverChanged && !dispatch) {
+                  setDriver(getSuggestedDriver(nextTruck))
+                }
+              }}
+              value={truck}
+            >
+              {fleetVehicles.map((vehicle) => (
+                <option key={vehicle.id} value={vehicle.name}>
+                  {vehicle.name} · default {vehicle.defaultDriver}
+                </option>
               ))}
             </select>
           </label>
           <label>
-            Truck
-            <select onChange={(event) => setTruck(event.target.value)} value={truck}>
-              <option>Truck 104 · 8JX-291</option>
-              <option>Truck 108 · 4BF-073</option>
-              <option>Truck 112 · 2LM-845</option>
-              <option>Truck 109 · 1CW-668</option>
+            Driver
+            <select
+              onChange={(event) => {
+                setDriver(event.target.value)
+                setDriverChanged(true)
+              }}
+              value={driver}
+            >
+              {driverRoster.map((driverName) => (
+                <option key={driverName} value={driverName}>{driverName}</option>
+              ))}
             </select>
           </label>
+          <p className="assignment-hint">
+            {fleetVehicles.find((vehicle) => vehicle.name === truck)?.isRotationTruck
+              ? `Truck 18 rotation suggestions: ${rotationDriverPool.join(', ')}.`
+              : 'Truck defaults are suggestions only.'}
+            {' '}Any rostered driver can be assigned.
+          </p>
           <div className="dialog-actions">
             {dispatch && onDelete && (
               confirmDelete ? (
