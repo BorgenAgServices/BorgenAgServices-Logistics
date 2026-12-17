@@ -18,6 +18,8 @@ import {
   Wrench,
 } from 'lucide-react'
 import { DispatchDialog } from './components/DispatchDialog'
+import { DefaultDriverAssignments } from './components/DefaultDriverAssignments'
+import { RouteManagement } from './components/RouteManagement'
 import { WeeklySchedule } from './components/WeeklySchedule'
 import {
   createInitialDispatches,
@@ -26,7 +28,12 @@ import {
   locationInventory,
   maintenanceItems,
 } from './data/dashboard'
-import { fleetVehicles } from './data/fleet'
+import {
+  createDefaultDriverAssignments,
+  fleetVehicles,
+  rotationDriverPool,
+} from './data/fleet'
+import { initialRoutes, type ManagedRoute } from './data/routes'
 import type { Dispatch } from './types'
 import './App.css'
 
@@ -63,6 +70,9 @@ function App() {
   const [today] = useState(() => new Date())
   const [weekStart, setWeekStart] = useState(() => getMonday(today))
   const [dispatches, setDispatches] = useState(() => createInitialDispatches(getMonday(today)))
+  const [routes, setRoutes] = useState(initialRoutes)
+  const [defaultDrivers, setDefaultDrivers] = useState(createDefaultDriverAssignments)
+  const [rotatingDrivers, setRotatingDrivers] = useState<string[]>(() => [...rotationDriverPool])
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingDispatch, setEditingDispatch] = useState<Dispatch>()
   const [dialogDate, setDialogDate] = useState(() => getDateOffset(getMonday(today), 0))
@@ -148,6 +158,33 @@ function App() {
         return entry
       })
     })
+  }
+
+  function changeDefaultDriver(truckId: string, driver: string | null) {
+    setDefaultDrivers((current) => ({ ...current, [truckId]: driver }))
+  }
+
+  function changeRotationDriver(driver: string, included: boolean) {
+    setRotatingDrivers((current) => {
+      if (!included) return current.filter((entry) => entry !== driver)
+      return rotationDriverPool.filter((entry) => entry === driver || current.includes(entry))
+    })
+  }
+
+  function clearRotationPool() {
+    setRotatingDrivers([])
+  }
+
+  function saveRoute(route: ManagedRoute) {
+    setRoutes((current) => (
+      current.some((entry) => entry.id === route.id)
+        ? current.map((entry) => entry.id === route.id ? route : entry)
+        : [...current, route]
+    ))
+  }
+
+  function deleteRoute(routeId: string) {
+    setRoutes((current) => current.filter((route) => route.id !== routeId))
   }
 
   function renderNavigation(items: typeof navigation) {
@@ -324,7 +361,13 @@ function App() {
                     <span className={`vehicle-icon vehicle-${vehicle.color}`}><Truck size={17} /></span>
                     <span className="vehicle-name">
                       <strong>{vehicle.name}</strong>
-                      <small>Default driver · {vehicle.defaultDriver}</small>
+                      <small>
+                        {vehicle.isRotationTruck
+                          ? rotatingDrivers.length > 0
+                            ? `Rotation pool · ${rotatingDrivers.length} drivers`
+                            : 'Unassigned'
+                          : `Default driver · ${defaultDrivers[vehicle.id] ?? 'Unassigned'}`}
+                      </small>
                     </span>
                     <span className={`vehicle-status vehicle-status-${vehicle.color}`}><i />{vehicle.state}</span>
                     <span className="fuel-level">
@@ -336,6 +379,13 @@ function App() {
                   </div>
                 ))}
               </div>
+              <DefaultDriverAssignments
+                assignments={defaultDrivers}
+                onChangeDefaultDriver={changeDefaultDriver}
+                onChangeRotatingDriver={changeRotationDriver}
+                onClearRotationPool={clearRotationPool}
+                rotatingDrivers={rotatingDrivers}
+              />
               <div className="panel-footer-note"><span className="metric-dot dot-blue" />Default drivers shown <span className="live-time">Dispatch drivers remain flexible</span></div>
             </section>
 
@@ -360,7 +410,7 @@ function App() {
               <a className="maintenance-link" href="#maintenance">Open maintenance schedule <span aria-hidden="true">→</span></a>
             </section>
 
-            <section className="panel route-panel" id="routes">
+            <section className="panel route-panel" id="popular-routes">
               <div className="panel-heading">
                 <div><p className="eyebrow">ROUTE PLANNING</p><h2>Popular routes</h2></div>
                 <Map size={19} className="heading-soft-icon" />
@@ -390,13 +440,19 @@ function App() {
             </section>
           </section>
 
+          <RouteManagement onDelete={deleteRoute} onSave={saveRoute} routes={routes} />
+
           <footer className="page-footer"><span>BAS Fleet Logistics <span className="footer-dot">·</span> Operations dashboard</span><span>Built for Borgen Ag Services</span></footer>
         </div>
       </main>
       {dialogOpen && (
         <DispatchDialog
           date={dialogDate}
+          routes={routes}
+          defaultDrivers={defaultDrivers}
+          dispatches={dispatches}
           dispatch={editingDispatch}
+          rotatingDrivers={rotatingDrivers}
           onClose={() => {
             setDialogOpen(false)
             setEditingDispatch(undefined)

@@ -27,7 +27,11 @@ export function createInitialDispatches(weekStart: Date): Dispatch[] {
   if (!truck) {
     throw new Error('Truck 19 is missing from the fleet roster')
   }
-  const alternateDriver = driverRoster.find((driver) => driver !== truck.defaultDriver)
+  const defaultDriver = truck.defaultDriver
+  if (!defaultDriver) {
+    throw new Error('Truck 19 must have a default driver')
+  }
+  const alternateDriver = driverRoster.find((driver) => driver !== defaultDriver)
   if (!alternateDriver) {
     throw new Error('The driver roster must include an alternate driver')
   }
@@ -41,7 +45,7 @@ export function createInitialDispatches(weekStart: Date): Dispatch[] {
     ['North Pembina Transfer', 'North Pembina Transfer'],
   ]
   return dailyRoutes.flatMap((routes, dayOffset) => routes.map((route, index) => {
-    const driver = index === 0 ? truck.defaultDriver : alternateDriver
+    const driver = index === 0 ? defaultDriver : alternateDriver
     return {
       id: `dispatch-${dayOffset}-${index}`,
       date: getDateOffset(weekStart, dayOffset),
@@ -54,6 +58,7 @@ export function createInitialDispatches(weekStart: Date): Dispatch[] {
       truck: truck.name,
       time: index === 0 ? '6:30 AM' : '10:30 AM',
       status: 'Scheduled',
+      notes: '',
     } satisfies Dispatch
   }))
 }

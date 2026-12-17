@@ -1,12 +1,14 @@
 export type FleetTruck = {
   id: string
   name: string
-  defaultDriver: string
+  defaultDriver: string | null
   isRotationTruck: boolean
   state: string
   color: 'muted'
   fuel: number | null
 }
+
+export type DefaultDriverAssignments = Record<string, string | null>
 
 export const driverRoster = [
   'Dylan',
@@ -31,7 +33,7 @@ export const rotationDriverPool = [
 export const fleetVehicles: FleetTruck[] = [
   { id: 'truck-16', name: 'Truck 16', defaultDriver: 'Dylan', isRotationTruck: false, state: 'Not reported', color: 'muted', fuel: null },
   { id: 'truck-17', name: 'Truck 17', defaultDriver: 'Ryan', isRotationTruck: false, state: 'Not reported', color: 'muted', fuel: null },
-  { id: 'truck-18', name: 'Truck 18', defaultDriver: 'Rotation', isRotationTruck: true, state: 'Not reported', color: 'muted', fuel: null },
+  { id: 'truck-18', name: 'Truck 18', defaultDriver: null, isRotationTruck: true, state: 'Not reported', color: 'muted', fuel: null },
   { id: 'truck-19', name: 'Truck 19', defaultDriver: 'Wynand', isRotationTruck: false, state: 'Not reported', color: 'muted', fuel: null },
   { id: 'truck-20', name: 'Truck 20', defaultDriver: 'Ivan', isRotationTruck: false, state: 'Not reported', color: 'muted', fuel: null },
   { id: 'truck-21', name: 'Truck 21', defaultDriver: 'Eddie', isRotationTruck: false, state: 'Not reported', color: 'muted', fuel: null },
@@ -44,15 +46,32 @@ if (!defaultTruck) {
 
 export const defaultTruckName = defaultTruck.name
 
-export function getSuggestedDriver(truckName: string) {
+export function createDefaultDriverAssignments(): DefaultDriverAssignments {
+  return Object.fromEntries(fleetVehicles.map((vehicle) => [vehicle.id, vehicle.defaultDriver]))
+}
+
+export function getSuggestedDriver(
+  truckName: string,
+  assignments: DefaultDriverAssignments,
+  rotatingDrivers: string[],
+  existingDispatches: { date: string; truck: string }[],
+  date: string,
+) {
   const truck = fleetVehicles.find((vehicle) => vehicle.name === truckName)
   if (!truck) {
     throw new Error(`Unknown fleet truck: ${truckName}`)
   }
 
   if (truck.isRotationTruck) {
-    return rotationDriverPool[0]
+    if (rotatingDrivers.length === 0) {
+      return '—'
+    }
+
+    const sameDayDispatchCount = existingDispatches.filter(
+      (dispatch) => dispatch.date === date && dispatch.truck === truckName,
+    ).length
+    return rotatingDrivers[sameDayDispatchCount % rotatingDrivers.length] ?? '—'
   }
 
-  return truck.defaultDriver
+  return assignments[truck.id] ?? '—'
 }

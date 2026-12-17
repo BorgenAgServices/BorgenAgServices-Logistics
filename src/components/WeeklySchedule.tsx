@@ -9,6 +9,7 @@ import {
   Pencil,
   Plus,
 } from 'lucide-react'
+import { getGoogleMapsDirectionsUrl } from '../data/routes'
 import type { Dispatch } from '../types'
 
 type ScheduleView = 'week' | 'day'
@@ -154,8 +155,23 @@ export function WeeklySchedule({
                   <td><span className="dispatch-order">#{dispatch.sequence}</span></td>
                   <td>
                     <div className="route-cell">
-                      <strong>{dispatch.route}</strong>
+                      <div className="route-cell-heading">
+                        <strong>{dispatch.route}</strong>
+                        <a
+                          aria-label={`Get directions for ${dispatch.route}`}
+                          className="route-map-link"
+                          href={getGoogleMapsDirectionsUrl(dispatch.origin, dispatch.destination, dispatch.destinationLocation)}
+                          rel="noopener noreferrer"
+                          target="_blank"
+                          title="Open directions in Google Maps"
+                        >
+                          <MapPin size={13} />
+                        </a>
+                      </div>
                       <span><MapPin size={12} />{dispatch.origin} <span className="route-arrow">→</span> {dispatch.destination}</span>
+                      {dispatch.notes.trim() && (
+                        <span className="route-notes" title={dispatch.notes}>Note: {dispatch.notes}</span>
+                      )}
                     </div>
                   </td>
                   <td>
